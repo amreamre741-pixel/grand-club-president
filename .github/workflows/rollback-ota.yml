@@ -25,21 +25,5 @@ jobs:
       - name: Link EAS Project
         run: eas init --account shahinaz-1994 --non-interactive --force
 
-      - name: Inspect and Restore Previous Update on preview
-        run: |
-          echo "Listing recent updates on branch preview..."
-          eas update:list --branch preview --limit 5 --json --non-interactive > updates.json
-          cat updates.json
-          PREV_GROUP=$(node -e '
-            const data = JSON.parse(require("fs").readFileSync("updates.json", "utf8"));
-            const list = Array.isArray(data) ? data : (data.currentPage || []);
-            const prev = list.find(u => u.group && u.group !== "91b92787-8945-40ab-9213-eb900f5d367f");
-            if (prev) console.log(prev.group);
-          ')
-          if [ -n "$PREV_GROUP" ]; then
-            echo "Republishing previous update group: $PREV_GROUP"
-            eas update:republish --group "$PREV_GROUP" --non-interactive
-          else
-            echo "No previous OTA group found; rolling back to embedded APK bundle..."
-            eas update:rollback --branch preview --runtime-version 1.0.0 --platform all --non-interactive
-          fi
+      - name: Restore v18.2 Update on preview
+        run: eas update:republish --group 5dcce93b-1203-432a-81a3-a2c800c319c4 --message "Restore v18.2: online squad roster, auctions, and Dev Center" --non-interactive
