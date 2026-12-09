@@ -20,11 +20,14 @@ import TransfersScreen from "./src/screens/TransfersScreen";
 import FacilitiesScreen from "./src/screens/FacilitiesScreen";
 import LeagueScreen from "./src/screens/LeagueScreen";
 import {
+  acceptSponsorOffer,
   advanceCareerDays,
   buyPlayerFromMarket,
   createNewCareer,
+  formatMoneyM,
   hireCoachFromMarket,
   loadCareerFromStorage,
+  resolvePresidentEvent,
   saveCareerToStorage,
   sellPlayerFromSquad,
   startNextSeason,
@@ -41,6 +44,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<MainTab>("dashboard");
   const [transferSubTab, setTransferSubTab] = useState<"players" | "coaches">("players");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pendingSellPlayerId, setPendingSellPlayerId] = useState<string | null>(null);
 
   useEffect(() => {
     loadCareerFromStorage().then((saved) => {
@@ -84,6 +88,16 @@ export default function App() {
     commitCareer(startNextSeason(career));
   };
 
+  const handleResolveEvent = (choiceId: string) => {
+    if (!career) return;
+    commitCareer(resolvePresidentEvent(career, choiceId));
+  };
+
+  const handleAcceptSponsor = (sponsorId: string) => {
+    if (!career) return;
+    commitCareer(acceptSponsorOffer(career, sponsorId));
+  };
+
   const handleBuyPlayer = (playerId: string) => {
     if (!career) return;
     const res = buyPlayerFromMarket(career, playerId);
@@ -91,9 +105,14 @@ export default function App() {
     else commitCareer(res.state);
   };
 
-  const handleSellPlayer = (playerId: string) => {
-    if (!career) return;
-    const res = sellPlayerFromSquad(career, playerId);
+  const handleRequestSellPlayer = (playerId: string) => {
+    setPendingSellPlayerId(playerId);
+  };
+
+  const handleConfirmSellPlayer = () => {
+    if (!career || !pendingSellPlayerId) return;
+    const res = sellPlayerFromSquad(career, pendingSellPlayerId);
+    setPendingSellPlayerId(null);
     if (res.error) Alert.alert("تنبيه", res.error);
     else commitCareer(res.state);
   };
@@ -111,6 +130,13 @@ export default function App() {
     if (res.error) Alert.alert("تنبيه", res.error);
     else commitCareer(res.state);
   };
+
+  const pendingSellPlayer =
+    career && pendingSellPlayerId
+      ? career.clubs
+          .find((c) => c.id === career.userClubId)
+          ?.players.find((p) => p.id === pendingSellPlayerId) ?? null
+      : null;
 
   const TABS: { id: MainTab; emoji: string; label: string }[] = [
     { id: "dashboard", emoji: "🏛️", label: t.tabs.dashboard },
@@ -147,13 +173,15 @@ export default function App() {
                 career={career}
                 onAdvance={handleAdvance}
                 onStartNextSeason={handleNextSeason}
+                onResolveEvent={handleResolveEvent}
+                onAcceptSponsor={handleAcceptSponsor}
                 onBackToMenu={() => setRoute("menu")}
               />
             )}
             {activeTab === "squad" && (
               <SquadScreen
                 career={career}
-                onSellPlayer={handleSellPlayer}
+                onSellPlayer={handleRequestSellPlayer}
                 onGoToCoachMarket={() => {
                   setTransferSubTab("coaches");
                   setActiveTab("transfers");
@@ -198,6 +226,40 @@ export default function App() {
           </View>
         </View>
       )}
+
+      {/* Sell Player Confirmation Modal */}
+      <Modal
+        visible={!!pendingSellPlayer}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPendingSellPlayerId(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>💰 تأكيد بيع اللاعب</Text>
+            {pendingSellPlayer && (
+              <Text style={styles.confirmBody}>
+                هل تريد بيع {pendingSellPlayer.name} ({pendingSellPlayer.ovr} OVR) مقابل{" "}
+                {formatMoneyM(Math.round(pendingSellPlayer.valueM * 0.92 * 10) / 10)}؟
+              </Text>
+            )}
+            <View style={styles.confirmRow}>
+              <TouchableOpacity
+                onPress={() => setPendingSellPlayerId(null)}
+                style={styles.cancelBtn}
+              >
+                <Text style={styles.cancelBtnText}>إلغاء</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleConfirmSellPlayer}
+                style={styles.dangerBtn}
+              >
+                <Text style={styles.dangerBtnText}>تأكيد البيع</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Settings & Language Modal */}
       <Modal visible={settingsOpen} transparent animationType="fade" onRequestClose={() => setSettingsOpen(false)}>
@@ -265,6 +327,24 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   modalTitle: { color: "#FDE68A", fontWeight: "900", fontSize: 17, textAlign: "center" },
+  confirmBody: { color: "#E2E8F0", fontWeight: "700", fontSize: 13.5, textAlign: "center", lineHeight: 20 },
+  confirmRow: { flexDirection: "row-reverse", gap: 10 },
+  cancelBtn: {
+    flex: 1,
+    backgroundColor: "rgba(148,163,184,0.18)",
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: "center",
+  },
+  cancelBtnText: { color: "#E2E8F0", fontWeight: "800", fontSize: 13.5 },
+  dangerBtn: {
+    flex: 1,
+    backgroundColor: "#EF4444",
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: "center",
+  },
+  dangerBtnText: { color: "#FFFFFF", fontWeight: "900", fontSize: 13.5 },
   langRow: { gap: 8, alignItems: "flex-end" },
   langActive: { color: "#34D399", fontWeight: "900", fontSize: 13.5 },
   langSoon: { color: "#64748B", fontWeight: "700", fontSize: 12.5 },

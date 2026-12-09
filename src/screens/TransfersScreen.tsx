@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import PlayerCardModal from "../components/PlayerCardModal";
 import { formatMoneyM } from "../engine/gameEngine";
 import { t } from "../i18n";
-import type { CareerState, PlayerPosition } from "../types/game";
+import type { CareerState, Player, PlayerPosition } from "../types/game";
 
 interface TransfersScreenProps {
   career: CareerState;
@@ -26,7 +27,12 @@ export default function TransfersScreen({
 }: TransfersScreenProps) {
   const [subTab, setSubTab] = useState<"players" | "coaches">(initialSubTab);
   const [posFilter, setPosFilter] = useState<"ALL" | PlayerPosition>("ALL");
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const club = career.clubs.find((c) => c.id === career.userClubId)!;
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
 
   const players = career.transferMarket
     .filter((p) => (posFilter === "ALL" ? true : p.position === posFilter))
@@ -80,10 +86,18 @@ export default function TransfersScreen({
             {players.map((pl) => {
               const canAfford = club.budgetM >= pl.valueM;
               return (
-                <View key={pl.id} style={styles.rowCard}>
+                <TouchableOpacity
+                  key={pl.id}
+                  activeOpacity={0.82}
+                  onPress={() => setSelectedPlayer(pl)}
+                  style={styles.rowCard}
+                >
                   <TouchableOpacity
                     disabled={!canAfford}
-                    onPress={() => onBuyPlayer(pl.id)}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      onBuyPlayer(pl.id);
+                    }}
                     style={[styles.buyBtn, !canAfford && styles.buyBtnDisabled]}
                   >
                     <Text style={[styles.buyBtnText, !canAfford && { color: "#64748B" }]}>
@@ -91,20 +105,22 @@ export default function TransfersScreen({
                     </Text>
                   </TouchableOpacity>
 
-                  <View style={{ flex: 1, alignItems: "flex-end", marginHorizontal: 10 }}>
-                    <Text style={styles.nameText}>{pl.name}</Text>
-                    <Text style={styles.metaText}>
-                      {pl.nationality} · {pl.age} سنة · راتب €{pl.wageK}K/أسبوع
-                    </Text>
-                  </View>
-
-                  <View style={styles.ovrCol}>
-                    <View style={[styles.posBadge, { backgroundColor: POS_COLORS[pl.position] }]}>
-                      <Text style={styles.posText}>{pl.position}</Text>
+                  <View style={styles.playerTapArea}>
+                    <View style={{ flex: 1, alignItems: "flex-end", marginHorizontal: 10 }}>
+                      <Text style={styles.nameText}>{pl.name}</Text>
+                      <Text style={styles.metaText}>
+                        {pl.nationality} · {pl.age} سنة · راتب €{pl.wageK}K/أسبوع
+                      </Text>
                     </View>
-                    <Text style={styles.ovrNum}>{pl.ovr}</Text>
+
+                    <View style={styles.ovrCol}>
+                      <View style={[styles.posBadge, { backgroundColor: POS_COLORS[pl.position] }]}>
+                        <Text style={styles.posText}>{pl.position}</Text>
+                      </View>
+                      <Text style={styles.ovrNum}>{pl.ovr}</Text>
+                    </View>
                   </View>
-                </View>
+                </TouchableOpacity>
               );
             })}
           </View>
@@ -146,6 +162,14 @@ export default function TransfersScreen({
             })}
         </View>
       )}
+
+      <PlayerCardModal
+        player={selectedPlayer}
+        mode="market"
+        canAfford={selectedPlayer ? club.budgetM >= selectedPlayer.valueM : false}
+        onClose={() => setSelectedPlayer(null)}
+        onAction={onBuyPlayer}
+      />
     </ScrollView>
   );
 }
@@ -200,6 +224,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
   },
+  playerTapArea: { flex: 1, flexDirection: "row", alignItems: "center" },
   ovrCol: { alignItems: "center", width: 42, gap: 3 },
   posBadge: { borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1.5 },
   posText: { color: "#090B10", fontWeight: "900", fontSize: 9 },

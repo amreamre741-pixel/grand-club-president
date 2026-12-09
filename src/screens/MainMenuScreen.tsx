@@ -116,7 +116,7 @@ export default function MainMenuScreen({
           </View>
           <View style={styles.featCard}>
             <Text style={styles.featEmoji}>🏟️</Text>
-            <Text style={styles.featTitle}>الصطاد والمنشآت</Text>
+            <Text style={styles.featTitle}>الملعب والمنشآت</Text>
             <Text style={styles.featSub}>5 منشآت بـ 10 مستويات</Text>
           </View>
           <View style={styles.featCard}>

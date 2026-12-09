@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import PlayerCardModal from "../components/PlayerCardModal";
 import { formatMoneyM, getWeeklyWagesM } from "../engine/gameEngine";
 import { t } from "../i18n";
-import type { CareerState, PlayerPosition } from "../types/game";
+import type { CareerState, Player, PlayerPosition } from "../types/game";
 
 interface SquadScreenProps {
   career: CareerState;
@@ -19,6 +20,7 @@ const POS_COLORS: Record<PlayerPosition, string> = {
 
 export default function SquadScreen({ career, onSellPlayer, onGoToCoachMarket }: SquadScreenProps) {
   const [filter, setFilter] = useState<"ALL" | PlayerPosition>("ALL");
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const club = career.clubs.find((c) => c.id === career.userClubId)!;
 
   const list = club.players
@@ -70,31 +72,52 @@ export default function SquadScreen({ career, onSellPlayer, onGoToCoachMarket }:
         {list.map((pl) => {
           const sellVal = Math.round(pl.valueM * 0.92 * 10) / 10;
           return (
-            <View key={pl.id} style={styles.playerRow}>
-              <TouchableOpacity onPress={() => onSellPlayer(pl.id)} style={styles.sellBtn}>
+            <TouchableOpacity
+              key={pl.id}
+              activeOpacity={0.82}
+              onPress={() => setSelectedPlayer(pl)}
+              style={styles.playerRow}
+            >
+              <TouchableOpacity
+                onPress={(e) => {
+                  e.stopPropagation();
+                  onSellPlayer(pl.id);
+                }}
+                style={styles.sellBtn}
+              >
                 <Text style={styles.sellBtnText}>بيع {formatMoneyM(sellVal)}</Text>
               </TouchableOpacity>
 
-              <View style={{ flex: 1, alignItems: "flex-end", marginHorizontal: 10 }}>
-                <View style={styles.nameLine}>
-                  {pl.injuredDays > 0 && <Text style={styles.injTag}>🏥 {pl.injuredDays}ي</Text>}
-                  <Text style={styles.playerName}>{pl.name}</Text>
+              <View style={styles.playerTapArea}>
+                <View style={{ flex: 1, alignItems: "flex-end", marginHorizontal: 10 }}>
+                  <View style={styles.nameLine}>
+                    {pl.injuredDays > 0 && <Text style={styles.injTag}>🏥 {pl.injuredDays}ي</Text>}
+                    <Text style={styles.playerName}>{pl.name}</Text>
+                  </View>
+                  <Text style={styles.playerMeta}>
+                    {pl.nationality} · {pl.age} سنة · راتب €{pl.wageK}K · ⚽ {pl.goals} · 🎯 {pl.assists} · ⚡ {pl.fitness ?? 95}%
+                  </Text>
                 </View>
-                <Text style={styles.playerMeta}>
-                  {pl.nationality} · {pl.age} سنة · راتب €{pl.wageK}K · ⚽ {pl.goals}
-                </Text>
-              </View>
 
-              <View style={styles.ovrCol}>
-                <View style={[styles.posBadge, { backgroundColor: POS_COLORS[pl.position] }]}>
-                  <Text style={styles.posText}>{pl.position}</Text>
+                <View style={styles.ovrCol}>
+                  <View style={[styles.posBadge, { backgroundColor: POS_COLORS[pl.position] }]}>
+                    <Text style={styles.posText}>{pl.position}</Text>
+                  </View>
+                  <Text style={styles.ovrNum}>{pl.ovr}</Text>
                 </View>
-                <Text style={styles.ovrNum}>{pl.ovr}</Text>
               </View>
-            </View>
+            </TouchableOpacity>
           );
         })}
       </View>
+
+      <PlayerCardModal
+        player={selectedPlayer}
+        club={club}
+        mode="squad"
+        onClose={() => setSelectedPlayer(null)}
+        onAction={onSellPlayer}
+      />
     </ScrollView>
   );
 }
@@ -144,6 +167,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
   },
+  playerTapArea: { flex: 1, flexDirection: "row", alignItems: "center" },
   ovrCol: { alignItems: "center", width: 42, gap: 3 },
   posBadge: { borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1.5 },
   posText: { color: "#090B10", fontWeight: "900", fontSize: 9 },

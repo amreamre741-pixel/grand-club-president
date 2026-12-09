@@ -96,6 +96,48 @@ export interface SponsorContract {
   seasonsLeft: number;
 }
 
+export interface MatchGoalEvent {
+  minute: number;
+  scorerName: string;
+  assistName?: string;
+  teamId: string;
+}
+
+export interface MatchReport {
+  fixtureId: string;
+  competition: "league" | "cup";
+  roundLabel: string;
+  dayOfSeason: number;
+  homeId: string;
+  awayId: string;
+  homeGoals: number;
+  awayGoals: number;
+  penaltiesWinnerId?: string;
+  homePossession: number;
+  homeShots: number;
+  awayShots: number;
+  events: MatchGoalEvent[];
+}
+
+export interface PresidentEventChoice {
+  id: string;
+  label: string;
+  hint: string;
+  budgetDeltaM?: number;
+  confidenceDelta?: number;
+  reputationDelta?: number;
+  fitnessDelta?: number;
+  newsResult: string;
+}
+
+export interface PresidentEvent {
+  id: string;
+  title: string;
+  description: string;
+  emoji: string;
+  choices: PresidentEventChoice[];
+}
+
 export interface CareerState {
   version: number;
   season: number; // e.g. 2025
@@ -110,6 +152,10 @@ export interface CareerState {
   transferMarket: Player[];
   coachMarket: Coach[];
   sponsor: SponsorContract;
+  sponsorOffers: SponsorContract[];
+  boardConfidence: number; // 0..100
+  lastUserMatch: MatchReport | null;
+  pendingEvent: PresidentEvent | null;
   news: NewsItem[];
   totalIncomeM: number;
   totalExpenseM: number;
