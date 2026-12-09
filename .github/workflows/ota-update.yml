@@ -35,5 +35,8 @@ jobs:
       - name: Install dependencies
         run: npm ci || npm install
 
+      - name: Ensure EAS Project Linked
+        run: eas init --account shahinaz-1994 --non-interactive --force
+
       - name: Publish EAS OTA Update (preview)
         run: eas update --channel preview --message "${{ github.event.head_commit.message || 'Grand Club President OTA Update' }}" --non-interactive
