@@ -100,7 +100,7 @@ export function formatMoneyM(amountM: number): string {
   return `${sign}€${abs.toFixed(1)}M`;
 }
 
-function selectBestStartingEleven(club: Club): {
+export function selectBestStartingEleven(club: Club): {
   xi: Player[];
   positionalPenalty: number;
 } {
