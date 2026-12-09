@@ -26,4 +26,5 @@ jobs:
         run: eas init --account shahinaz-1994 --non-interactive --force
 
       - name: Restore v18.2 Update on preview
-        run: eas update:republish --group 5dcce93b-1203-432a-81a3-a2c800c319c4 --message "Restore v18.2: online squad roster, auctions, and Dev Center" --non-interactive
+        run: |
+          eas update:republish --group 5dcce93b-1203-432a-81a3-a2c800c319c4 --message "Restore v18.2" --non-interactive
